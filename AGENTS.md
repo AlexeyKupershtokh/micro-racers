@@ -268,3 +268,22 @@ Idle-сценарий (игрок бездействует → все боты �
 `game.renderer.snapshot()` → пиксели в мировых координатах через
 `wx - camera.scrollX` ( wood стола ≈ (156,107,63), асфальт = (74,79,87),
 паркет ≈ (43,38,34) ).
+## Публикация на GitHub Pages
+
+Игра опубликована: **https://github.com/AlexeyKupershtokh/micro-racers** →
+**https://alexeykupershtokh.github.io/micro-racers/**
+
+- Деплой через GitHub Actions: `.github/workflows/pages.yml`. На push в `main`
+  workflow собирает только файлы игры (`index.html`, `js/`, `vendor/`,
+  `README.md`) в `_site` и деплоит через `actions/upload-pages-artifact@v3` +
+  `actions/deploy-pages@v4` (source = GitHub Actions, `build_type: workflow`).
+- Pages активирован один раз через API:
+  `gh api -X POST repos/{owner}/{repo}/pages -f build_type=workflow`
+  (иначе `configure-pages` падает с 404 на первом ране).
+- **Ловушка:** `gh run rerun` НЕ привязывает артефакт `github-pages` к шагам
+  того же рана → `deploy-pages` падает с «No artifacts named github-pages».
+  Решение — свежий ран (новый коммит / `push`), не перезапуск.
+- Проверка живого сайта: puppeteer на `https://.../micro-racers/` →
+  `window.__game` есть, `Phaser.VERSION === '3.80.1'`, `.mm-card` × 4,
+  `startGame()` → `state === 'race'`, консоль без ошибок.
+- При правках JS не забыть `?v=N` в `index.html` (кэш GitHub Pages/браузера).
