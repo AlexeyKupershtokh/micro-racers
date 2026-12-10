@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MICRO RACERS — аркадная гонка</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0d0f13; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
+  #gamebox { width: 100%; height: 100%; }
+  canvas { display: block; }
+  /* ---------- DOM-оверлеи ---------- */
+  .panel { position: fixed; z-index: 10; pointer-events: none; color: #e8eaee; }
+  #stats { top: 14px; left: 16px; background: rgba(8, 10, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 10px 14px; min-width: 190px; }
+  #stats .row { display: flex; justify-content: space-between; gap: 18px; font-size: 14px; line-height: 1.7; }
+  #stats .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  #stats .place { font-size: 26px; font-weight: 900; color: #ffd54a; }
+  #stats .bar { height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  #stats .bar > div { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); transition: width 0.15s; }
+  #stats .bar.hp > div { background: linear-gradient(90deg, #e67e22, #e74c3c); }
+  #feed { top: 14px; right: 16px; text-align: right; font-size: 14px; max-width: 340px; }
+  #feed div { background: rgba(8, 10, 14, 0.7); border-right: 3px solid #e74c3c; padding: 5px 10px; margin-bottom: 5px; border-radius: 6px 0 0 6px; animation: feedin 0.25s ease-out; }
+  @keyframes feedin { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #weaponbox { bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(8, 10, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 6px 22px; font-size: 16px; text-align: center; }
+  #weaponbox b { color: #ffd54a; }
+  #center { top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 84px; font-weight: 900; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,0.8), 0 0 60px rgba(255, 213, 74, 0.45); line-height: 1.15; white-space: pre-line; }
+  #center .sub { font-size: 20px; font-weight: 400; color: #cfd6dd; text-shadow: 0 2px 8px #000; }
+  /* ---------- таблица круга ---------- */
+  #laptable { top: 12%; right: 16px; background: rgba(8, 10, 14, 0.82); border: 1px solid rgba(255, 213, 74, 0.5); border-radius: 12px; padding: 12px 16px; min-width: 300px; }
+  .lt-title { font-size: 14px; font-weight: 900; letter-spacing: 0.12em; color: #ffd54a; text-align: center; margin-bottom: 8px; }
+  .lt-row { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.9; font-variant-numeric: tabular-nums; }
+  .lt-row.me .lt-time, .lt-row.me .lt-name { color: #ffd54a; }
+  .lt-pos { width: 22px; font-weight: 900; }
+  .lt-name { flex: 1; font-weight: 600; }
+  .lt-time { font-weight: 700; }
+  #help { bottom: 16px; left: 16px; font-size: 13px; color: #aab3bd; background: rgba(8, 10, 14, 0.6); border-radius: 8px; padding: 8px 12px; line-height: 1.6; }
+  #mute { top: 14px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #8b95a1; }
+  /* ---------- экран выбора карты ---------- */
+  #mapmenu { top: 58%; left: 50%; transform: translate(-50%, 0); text-align: center; pointer-events: auto; }
+  #mm-cards { display: flex; gap: 14px; justify-content: center; margin-top: 10px; }
+  .mm-card { position: relative; width: 240px; background: rgba(8, 10, 14, 0.82); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 14px 16px 12px; cursor: pointer; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+  .mm-card:hover { transform: translateY(-4px); border-color: rgba(255, 213, 74, 0.7); }
+  .mm-card.sel { border-color: #ffd54a; box-shadow: 0 0 22px rgba(255, 213, 74, 0.35); }
+  .mm-key { position: absolute; top: 8px; left: 10px; font-size: 12px; font-weight: 900; color: #ffd54a; background: rgba(255, 213, 74, 0.12); border: 1px solid rgba(255, 213, 74, 0.4); border-radius: 6px; padding: 1px 7px; }
+  .mm-icon { font-size: 38px; line-height: 1.1; }
+  .mm-name { font-size: 15px; font-weight: 900; letter-spacing: 0.04em; color: #fff; margin-top: 6px; }
+  .mm-desc { font-size: 12px; color: #aab3bd; margin-top: 4px; line-height: 1.4; }
+  #mm-diff { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .mm-diff { padding: 7px 18px; background: rgba(8, 10, 14, 0.82); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 999px; font-size: 13px; font-weight: 900; letter-spacing: 0.06em; color: #cfd6dd; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
+  .mm-diff:hover { border-color: rgba(255, 213, 74, 0.7); }
+  .mm-diff.sel { border-color: #ffd54a; color: #ffd54a; box-shadow: 0 0 14px rgba(255, 213, 74, 0.3); }
+  #mm-hint { font-size: 13px; color: #cfd6dd; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="gamebox"></div>
+<div class="panel" id="stats"></div>
+<div class="panel" id="feed"></div>
+<div class="panel" id="weaponbox"></div>
+<div class="panel" id="center"></div>
+<div class="panel" id="laptable" style="display:none"></div>
+<div class="panel" id="mapmenu" style="display:none">
+  <div class="mm-title" style="font-size:14px;font-weight:900;letter-spacing:.14em;color:#ffd54a">ВЫБЕРИ ТРАССУ</div>
+  <div id="mm-cards"></div>
+  <div style="font-size:12px;font-weight:900;letter-spacing:.14em;color:#aab3bd;margin-top:14px">СЛОЖНОСТЬ</div>
+  <div id="mm-diff"></div>
+  <div id="mm-hint">клик по карте — выбрать · клавиши 1–4 · Q — сложность · ENTER — старт</div>
+</div>
+<div class="panel" id="help">
+  <b>WASD / стрелки</b> — руль &nbsp;·&nbsp; <b>ПРОБЕЛ</b> — оружие &nbsp;·&nbsp; <b>SHIFT</b> — нитро<br>
+  <b>ESC</b> — пауза &nbsp;·&nbsp; <b>M</b> — звук &nbsp;·&nbsp; <b>ENTER</b> — рестарт &nbsp;·&nbsp; <b>1–4</b> — карта &nbsp;·&nbsp; <b>Q</b> — сложность
+</div>
+<div class="panel" id="mute">🔊 звук: M</div>
+
+<script>
+// Показываем любые ошибки прямо на экране — чтобы «пустой экран» не повис без объяснений
+window.addEventListener('error', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;padding:10px 16px;font:14px monospace;white-space:pre-wrap';
+  d.textContent = 'ОШИБКА: ' + (e.message || e.type) + (e.filename ? '\n' + e.filename + ':' + e.lineno : '');
+  document.body.appendChild(d);
+});
+window.addEventListener('load', function () {
+  if (!window.Phaser) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;padding:10px 16px;font:14px monospace';
+    d.textContent = 'Phaser не загрузился — проверь файл vendor/phaser.min.js';
+    document.body.appendChild(d);
+  }
+});
+</script>
+<script src="vendor/phaser.min.js"></script>
+<script src="js/utils.js?v=26"></script>
+<script src="js/sound.js?v=26"></script>
+<script src="js/track.js?v=26"></script>
+<script src="js/fx.js?v=26"></script>
+<script src="js/cars.js?v=26"></script>
+<script src="js/weapons.js?v=26"></script>
+<script src="js/bots.js?v=26"></script>
+<script src="js/hud.js?v=26"></script>
+<script src="js/game.js?v=26"></script>
+<script src="js/scene.js?v=26"></script>
+<script>
+try {
+  if (window.MR && MR.boot) MR.boot();
+} catch (err) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;padding:10px 16px;font:14px monospace;white-space:pre-wrap';
+  d.textContent = 'ОШИБКА ЗАПУСКА: ' + err.message + '\n' + err.stack;
+  document.body.appendChild(d);
+}
+</script>
+</body>
+</html>

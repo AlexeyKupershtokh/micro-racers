@@ -1,0 +1,8 @@
+# артефакты сборки/тестов
+_site/
+node_modules/
+*.log
+
+# системный мусор
+.DS_Store
+Thumbs.db
