@@ -40,6 +40,11 @@ jobs:
         with:
           path: _site
 
+      # даём метаданным артефакта прогрессировать (иначе deploy-pages иногда
+      # «не видит» только что загруженный github-pages — гонка propagation)
+      - name: Wait for artifact propagation
+        run: sleep 12
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
